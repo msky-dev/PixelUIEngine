@@ -202,15 +202,20 @@ public class TransitionManager implements Disposable {
 
     @Override
     public void dispose() {
-        if (this.frameBuffer_from != null)
+        finish();
+        if (this.frameBuffer_from != null) {
             this.frameBuffer_from.dispose();
-        if (this.frameBuffer_to != null)
+            this.frameBuffer_from = null;
+        }
+        if (this.frameBuffer_to != null) {
             this.frameBuffer_to.dispose();
-        if (this.texture_from != null)
-            this.texture_from.getTexture().dispose();
-        if (this.texture_to != null)
-            this.texture_to.getTexture().dispose();
-        if (this.spriteRenderer_screen != null)
+            this.frameBuffer_to = null;
+        }
+        this.texture_from = null;
+        this.texture_to = null;
+        if (this.spriteRenderer_screen != null) {
             this.spriteRenderer_screen.dispose();
+            this.spriteRenderer_screen = null;
+        }
     }
 }

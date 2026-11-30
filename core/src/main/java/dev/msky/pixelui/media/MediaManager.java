@@ -593,7 +593,7 @@ public final class MediaManager implements Disposable {
         }
 
         final ObjectMap.Keys<CMediaFont> fontKeys = mediasFonts.keys();
-        while (musicKeys.hasNext){
+        while (fontKeys.hasNext){
             final CMediaFont cMediaFont = fontKeys.next();
             mediasFonts.get(cMediaFont).dispose();
         }

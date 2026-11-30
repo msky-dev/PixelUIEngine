@@ -73,6 +73,7 @@ public class PixelateTransition extends Transition {
     @Override
     public void finished(SpriteRenderer spriteRenderer) {
         spriteRenderer.setShader(null);
+        pixelationShader.dispose();
     }
 
 }

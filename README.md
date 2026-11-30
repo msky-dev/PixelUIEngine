@@ -106,6 +106,13 @@ This player works like you would expect it from a regular music player applicati
 
 A tool to create Transition effects when switching between two UIEngine instances
 
+### Resource lifecycle
+
+Dispose each UIEngine and TransitionManager before disposing their shared MediaManager.
+Dispose particle systems to release internally created worker pools; externally supplied
+ParallelExecutors remain caller-owned. Renderers also leave explicitly supplied shaders
+caller-owned. The desktop example cleans these resources up on reset and window close.
+
 #### core.engine.tools/ ... Tools
 
 Static helper & math functions.

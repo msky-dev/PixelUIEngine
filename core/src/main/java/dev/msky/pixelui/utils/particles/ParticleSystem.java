@@ -20,6 +20,7 @@ public sealed abstract class ParticleSystem<T> implements Disposable permits Pri
     protected final ParticleUpdater<T> particleUpdater;
     protected final Array<Particle<T>> particles;
     private final ParallelExecutor parallelExecutor;
+    private final boolean ownsParallelExecutor;
 
     protected ParticleSystem(ParticleUpdater<T> particleUpdater, int maxParticles, Class<T> dataClass, ParallelExecutor parallelExecutor) {
         this.dataClass = dataClass;
@@ -27,6 +28,7 @@ public sealed abstract class ParticleSystem<T> implements Disposable permits Pri
         this.maxParticles = Math.max(maxParticles, 0);
         this.particlePools = new ObjectMap<>();
         this.particles = new Array<>();
+        this.ownsParallelExecutor = parallelExecutor == null;
         this.parallelExecutor = parallelExecutor != null ? parallelExecutor : new ParallelExecutor();
         this.particleUpdater = particleUpdater != null ? particleUpdater : new ParticleUpdater<T>() {
         };
@@ -86,6 +88,7 @@ public sealed abstract class ParticleSystem<T> implements Disposable permits Pri
 
     @Override
     public void dispose() {
+        if (ownsParallelExecutor) parallelExecutor.dispose();
         removeAllParticles();
         particlePools.values().forEach(particlePool -> particlePool.clear());
         particlePools.clear();

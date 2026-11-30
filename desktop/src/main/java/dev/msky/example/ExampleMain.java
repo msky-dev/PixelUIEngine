@@ -94,6 +94,8 @@ public class ExampleMain extends ApplicationAdapter {
                 if (updateTimer.shouldUpdate()) {
                     boolean finished = this.transitionManager.update();
                     if (finished) {
+                        this.transitionManager.dispose();
+                        this.transitionManager = null;
                         // Replace with new UIEngine after Reset
                         this.uiEngine.dispose();
                         this.uiEngine = this.uiEngine_transition;
@@ -123,8 +125,22 @@ public class ExampleMain extends ApplicationAdapter {
     }
 
     private void shutdownEngine() {
-        this.uiEngine.dispose();
-        this.mediaManager.dispose();
+        if (this.transitionManager != null) {
+            this.transitionManager.dispose();
+            this.transitionManager = null;
+        }
+        if (this.uiEngine_transition != null) {
+            this.uiEngine_transition.dispose();
+            this.uiEngine_transition = null;
+        }
+        if (this.uiEngine != null) {
+            this.uiEngine.dispose();
+            this.uiEngine = null;
+        }
+        if (this.mediaManager != null) {
+            this.mediaManager.dispose();
+            this.mediaManager = null;
+        }
     }
 
 

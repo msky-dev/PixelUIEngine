@@ -33,6 +33,7 @@ public class ExampleUIEngineAdapter implements UIEngineAdapter {
     private float animation_timer;
     private boolean resetPressed;
     private SpriteRenderer spriteRenderer;
+    private ShaderProgram spriteShader;
     private PrimitiveRenderer primitiveRenderer;
     private ParallelExecutor parallelExecutor = new ParallelExecutor();
 
@@ -65,7 +66,8 @@ public class ExampleUIEngineAdapter implements UIEngineAdapter {
         this.api = api;
         this.mediaManager = mediaManager;
         this.animation_timer = 0;
-        this.spriteRenderer = new SpriteRenderer(mediaManager, ShaderParser.parse(Tools.File.findResource("shaders/pixelui/hsl.sprite.glsl")), SpriteRenderer.MAX_VERTEXES_DEFAULT);
+        this.spriteShader = ShaderParser.parse(Tools.File.findResource("shaders/pixelui/hsl.sprite.glsl"));
+        this.spriteRenderer = new SpriteRenderer(mediaManager, spriteShader, SpriteRenderer.MAX_VERTEXES_DEFAULT);
         this.spriteRenderer.setTweakResetValues(0.5f,0.5f,0.5f,0f);
         this.primitiveRenderer = new PrimitiveRenderer();
 
@@ -352,8 +354,13 @@ public class ExampleUIEngineAdapter implements UIEngineAdapter {
 
     @Override
     public void dispose() {
+        spriteParticleSystem.dispose();
+        primitiveParticleSystem.dispose();
         parallelExecutor.dispose();
         spriteRenderer.dispose();
+        spriteShader.dispose();
+        primitiveRenderer.dispose();
+        shaderProgram.dispose();
     }
 
 
