@@ -1421,29 +1421,8 @@ public class UICommonUtils {
         camera_setPosition(appViewPort.camera, x, y);
     }
 
-    public int viewport_determineUpscaleFactor(int internalResolutionWidth, int internalResolutionHeight) {
-        int upSampling = 1;
-        int testWidth = Gdx.graphics.getDisplayMode().width;
-        int testHeight = Gdx.graphics.getDisplayMode().height;
-        while ((internalResolutionWidth * upSampling) < testWidth && (internalResolutionHeight * upSampling) < testHeight) {
-            upSampling++;
-        }
-        return upSampling;
-    }
-
     public void viewport_changeViewPortMode(VIEWPORT_MODE viewportMode) {
         if (viewportMode == null || viewportMode == uiEngineState.viewportMode) return;
-
-        if (uiEngineState.viewportMode.upscale && !viewportMode.upscale) {
-            uiEngineState.upScaleFactor_screen = 1;
-            uiEngineState.frameBuffer_upScaled_screen.dispose();
-            uiEngineState.frameBuffer_upScaled_screen = null;
-        }
-        if (!uiEngineState.viewportMode.upscale && viewportMode.upscale) {
-            uiEngineState.upScaleFactor_screen = viewport_determineUpscaleFactor(uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);
-            uiEngineState.frameBuffer_upScaled_screen = frameBuffer_createFrameBuffer(uiEngineState.resolutionWidth * uiEngineState.upScaleFactor_screen, uiEngineState.resolutionHeight * uiEngineState.upScaleFactor_screen);
-            uiEngineState.frameBuffer_upScaled_screen.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        }
 
         // viewport_screen
         uiEngineState.viewport_screen = UICommonUtils.viewport_createViewport(viewportMode, uiEngineState.camera_ui, uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);

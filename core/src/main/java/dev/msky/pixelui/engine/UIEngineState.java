@@ -1,6 +1,7 @@
 package dev.msky.pixelui.engine;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
@@ -45,8 +46,7 @@ public final class UIEngineState {
 
     /* #################### Graphics: Screen #################### */
     public OrthographicCamera camera_screen;
-    public int upScaleFactor_screen;
-    public NestedFrameBuffer frameBuffer_upScaled_screen;
+    public ShaderProgram shader_screen;
     public Viewport viewport_screen;
 
     /* #################### UI: Added Elements #################### */

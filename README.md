@@ -69,6 +69,13 @@ The core of the Engine. A class implementing the UIAdapter interfaces needs to b
 
 The UIEngine then passes a API Object into the Adapter on init() from which all windows, components can be created.
 
+FIT and STRETCH use the single-pass `assets/shaders/pixelui/sharp-bilinear.sprite.glsl`
+shader to keep pixel interiors sharp and blend their boundaries at non-integer scales.
+Boundary blending matches an integer nearest upscale followed by linear filtering.
+Filtering adapts automatically to resizing and HiDPI output; STRETCH scales each axis
+independently. PIXEL_PERFECT retains nearest-neighbor integer scaling. Below native
+resolution, FIT and STRETCH use linear filtering rather than area downsampling.
+
 ### Tools
 
 These are not needed for the UI to work.

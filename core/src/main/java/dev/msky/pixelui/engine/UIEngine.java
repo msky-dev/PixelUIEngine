@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.graphics.GL30;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.*;
 import com.badlogic.gdx.utils.*;
 import com.badlogic.gdx.utils.Queue;
@@ -115,11 +116,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         // ----- Screen
         newUIEngineState.camera_screen = UICommonUtils.camera_createCamera(newUIEngineState.resolutionWidth, newUIEngineState.resolutionHeight);
         newUIEngineState.viewport_screen = UICommonUtils.viewport_createViewport(newUIEngineState.viewportMode, newUIEngineState.camera_screen, newUIEngineState.resolutionWidth, newUIEngineState.resolutionHeight);
-        if (newUIEngineState.viewportMode.upscale) {
-            newUIEngineState.upScaleFactor_screen = uiCommonUtils.viewport_determineUpscaleFactor(newUIEngineState.resolutionWidth, newUIEngineState.resolutionHeight);
-            newUIEngineState.frameBuffer_upScaled_screen = UICommonUtils.frameBuffer_createFrameBuffer(newUIEngineState.resolutionWidth * newUIEngineState.upScaleFactor_screen, newUIEngineState.resolutionHeight * newUIEngineState.upScaleFactor_screen);
-            newUIEngineState.frameBuffer_upScaled_screen.getColorBufferTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        }
+        newUIEngineState.shader_screen = ShaderParser.parse(Tools.File.findResource("shaders/pixelui/sharp-bilinear.sprite.glsl"));
 
         // -----  GUI
         newUIEngineState.windows = new Array<>();
@@ -1925,29 +1922,27 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
 
         // Draw Composite Image to Screen
         if (drawToScreen) {
-            spriteRenderer.setProjectionMatrix(uiEngineState.camera_ui.combined);
-            spriteRenderer.begin();
-
-            if (uiEngineState.viewportMode.upscale) {
-                // Upscale Composite
-                uiEngineState.frameBuffer_upScaled_screen.beginGlClear();
-                spriteRenderer.draw(uiEngineState.frameBuffer_composite.getFlippedTextureRegion(), 0, 0, uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);
-                spriteRenderer.flush();
-                uiEngineState.frameBuffer_upScaled_screen.end();
-            }
-
             render_glClear();
             uiEngineState.viewport_screen.apply();
             spriteRenderer.setProjectionMatrix(uiEngineState.camera_ui.combined);
 
-            switch (uiEngineState.viewportMode) {
-                case STRETCH, FIT ->
-                        spriteRenderer.draw(uiEngineState.frameBuffer_upScaled_screen.getFlippedTextureRegion(), 0, 0, uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);
-                case PIXEL_PERFECT ->
-                        spriteRenderer.draw(uiEngineState.frameBuffer_composite.getFlippedTextureRegion(), 0, 0, uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);
+            Texture texture = uiEngineState.frameBuffer_composite.getColorBufferTexture();
+            Texture.TextureFilter minFilter = texture.getMinFilter();
+            Texture.TextureFilter magFilter = texture.getMagFilter();
+            ShaderProgram previousShader = spriteRenderer.shader();
+            try {
+                if (uiEngineState.viewportMode.upscale) {
+                    texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+                    spriteRenderer.setShader(uiEngineState.shader_screen);
+                }
+                spriteRenderer.begin();
+                spriteRenderer.draw(uiEngineState.frameBuffer_composite.getFlippedTextureRegion(), 0, 0, uiEngineState.resolutionWidth, uiEngineState.resolutionHeight);
+                spriteRenderer.end();
+            } finally {
+                if (spriteRenderer.isDrawing()) spriteRenderer.end();
+                spriteRenderer.setShader(previousShader);
+                texture.setFilter(minFilter, magFilter);
             }
-
-            spriteRenderer.end();
         }
 
 
@@ -3344,6 +3339,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
 
         // Renderers
         uiEngineState.spriteRenderer_ui.dispose();
+        uiEngineState.shader_screen.dispose();
 
         // FrameBuffers
         for (int i = uiEngineState.appViewPorts.size - 1; i >= 0; i--) {
@@ -3355,10 +3351,6 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         uiEngineState.frameBufferComponent_ui.dispose();
         uiEngineState.frameBufferModal_ui.dispose();
         uiEngineState.frameBuffer_composite.dispose();
-        if (uiEngineState.frameBuffer_upScaled_screen != null) {
-            uiEngineState.frameBuffer_upScaled_screen.dispose();
-            uiEngineState.frameBuffer_upScaled_screen = null;
-        }
 
         // Tooltips
         Array<Tooltip> toolTips = new Array<>();
