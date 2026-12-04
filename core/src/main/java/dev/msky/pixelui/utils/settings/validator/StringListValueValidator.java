@@ -51,9 +51,10 @@ public class StringListValueValidator implements ValueValidator {
         String[] stringList = value.split(SettingsManager.STRING_LIST_DELIMITER);
         if (stringList.length < listSizeMin || stringList.length > listSizeMax) return false;
         for (int i = 0; i < stringList.length; i++) {
-            if (!SettingsManager.isValidString(stringList[i])) return false;
-            if (!this.allowedValuesSet.isEmpty() && !this.allowedValuesSet.contains(stringList[i])) return false;
-            if (value.length() < listEntryLengthMin || value.length() > listEntryLengthMax) return false;
+            final String listEntry = stringList[i];
+            if (!SettingsManager.isValidString(listEntry)) return false;
+            if (!this.allowedValuesSet.isEmpty() && !this.allowedValuesSet.contains(listEntry)) return false;
+            if (listEntry.length() < listEntryLengthMin || listEntry.length() > listEntryLengthMax) return false;
         }
         return true;
     }
