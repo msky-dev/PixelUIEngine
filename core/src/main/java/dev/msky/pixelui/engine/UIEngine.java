@@ -3210,7 +3210,8 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             this.render_setColor(spriteRenderer, commonAction.overlaySpriteColor(), componentAlpha * commonAction.overlaySpriteColor().a, componentGrayScale);
             spriteRenderer.drawCMediaSprite(overlaySprite, commonAction.overlaySpriteIndex(), uiCommonUtils.ui_getAnimationTimer(uiEngineState),
                     uiCommonUtils.component_getAbsoluteX(component),
-                    uiCommonUtils.component_getAbsoluteY(component));
+                    uiCommonUtils.component_getAbsoluteY(component),
+                    api.theme().toPixels(component.width), api.theme().toPixels(component.height));
             spriteRenderer.loadState();
         }
 
