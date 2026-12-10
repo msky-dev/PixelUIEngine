@@ -5,15 +5,17 @@ import java.util.zip.CRC32;
 
 public class CachedStringBuilder implements Appendable, Comparable<CachedStringBuilder>, CharSequence {
     private final StringBuilder current;
-    private final StringBuilder previous;
     private final CRC32 crc;
     private String cached;
     private boolean dirty;
     private long lastChecksum;
 
     public CachedStringBuilder() {
-        this.current = new StringBuilder();
-        this.previous = new StringBuilder();
+        this(16);
+    }
+
+    public CachedStringBuilder(int capacity) {
+        this.current = new StringBuilder(capacity);
         this.cached = "";
         this.dirty = true;
         this.crc = new CRC32();
