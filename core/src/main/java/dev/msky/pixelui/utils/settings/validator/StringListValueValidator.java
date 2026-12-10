@@ -1,6 +1,7 @@
 package dev.msky.pixelui.utils.settings.validator;
 
 import com.badlogic.gdx.utils.ObjectSet;
+import dev.msky.pixelui.utils.helper.CachedStringBuilder;
 import dev.msky.pixelui.utils.settings.SettingsManager;
 import dev.msky.pixelui.utils.settings.ValueValidator;
 

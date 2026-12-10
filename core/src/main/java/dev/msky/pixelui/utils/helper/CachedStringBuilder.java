@@ -135,15 +135,25 @@ public class CachedStringBuilder implements Appendable, Comparable<CachedStringB
 
     @Override
     public String toString() {
-        if (dirty) {
-            long checksum = computeChecksum(current);
-            if (checksum != lastChecksum) {
-                cached = current.toString();
-                lastChecksum = checksum;
-            }
-            dirty = false;
+        if (this.dirty)
+            isChanged();
+        return this.cached;
+    }
+
+    public boolean isChanged() {
+        if (!this.dirty)
+            return false;
+
+        final long checksum = this.computeChecksum(this.current);
+        final boolean changed = checksum != this.lastChecksum;
+
+        if (changed) {
+            this.cached = this.current.toString();
+            this.lastChecksum = checksum;
         }
-        return cached;
+
+        this.dirty = false;
+        return changed;
     }
 
     @Override
