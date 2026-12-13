@@ -749,6 +749,10 @@ public final class MediaManager implements Disposable {
         return MathUtils.floor(pct*(mediasArrays.get(cMediaArray).length - 1));
     }
 
+    public int arrayIndexClamped(CMediaArray cMediaArray, int index) {
+        return Math.clamp(index,0,mediasArrays.get(cMediaArray).length - 1);
+    }
+
     public BitmapFont font(CMediaFont cMediaFont) {
         return mediasFonts.get(cMediaFont);
     }
