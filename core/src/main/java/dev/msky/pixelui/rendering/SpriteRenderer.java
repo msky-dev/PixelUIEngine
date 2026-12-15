@@ -1027,19 +1027,27 @@ public class SpriteRenderer extends CommonRenderer implements Disposable {
 
     // ----- CMediaFont -----
 
-    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, CharSequence text) {
+    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text) {
         this.drawCMediaFont(cMediaFont, x, y, text, 0, text.length(), false, false, 0);
     }
 
-    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, CharSequence text, final int start, final int end) {
+    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text, final int start, final int end) {
         this.drawCMediaFont(cMediaFont, x, y, text, start, end, false, false, 0);
     }
 
-    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, CharSequence text, final int start, final int end, final boolean centerX, final boolean centerY) {
+    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text, final int start, final int end, final boolean centerX, final boolean centerY) {
         this.drawCMediaFont(cMediaFont, x, y, text, start, end, centerX, centerY, 0);
     }
 
-    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, CharSequence text, final int start, final int end, final boolean centerX, final boolean centerY, final int maxWidth) {
+    public void drawCMediaFont(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text, final int start, final int end, final boolean centerX, final boolean centerY, final int maxWidth) {
+        this.drawCMediaFontExtended(cMediaFont, x, y, text, 0f, 0f, 1f, 1f, start, end, centerX, centerY, maxWidth);
+    }
+
+    public void drawCMediaFontExtended(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text, final float originX, final float originY, final float scaleX, final float scaleY) {
+        this.drawCMediaFontExtended(cMediaFont, x, y, text, originX, originY, scaleX, scaleY, 0, text.length(), false, false, 0);
+    }
+
+    public void drawCMediaFontExtended(final CMediaFont cMediaFont, final float x, final float y, final CharSequence text, final float originX, final float originY, final float scaleX, final float scaleY, final int start, final int end, final boolean centerX, final boolean centerY, final int maxWidth) {
         if (cMediaFont == null) return;
         final BitmapFont font = mediaManager.font(cMediaFont);
         final BitmapFontCache fontCache = font.getCache();
@@ -1051,6 +1059,9 @@ public class SpriteRenderer extends CommonRenderer implements Disposable {
 
         fontCache.clear();
         fontCache.setText(glyphLayout, x_draw, y_draw);
+        final int vertexCount = fontCache.getVertexCount(0);
+        final float originWorldX = x_draw + originX;
+        final float originWorldY = y_draw + originY;
 
         // Multiply by Batch Color
         Color.abgr8888ToColor(this.tempColor, this.color);
@@ -1060,14 +1071,21 @@ public class SpriteRenderer extends CommonRenderer implements Disposable {
         final float batch_a = this.tempColor.a;
 
         float[] fontVertices = fontCache.getVertices();
-        for (int idx = 2; idx < fontVertices.length; idx += 5) {
-            float fontColor = fontVertices[idx];
+        for (int idx = 0; idx < vertexCount; idx += 5) {
+            if (scaleX != 1f) {
+                fontVertices[idx] = originWorldX + (fontVertices[idx] - originWorldX) * scaleX;
+            }
+            if (scaleY != 1f) {
+                fontVertices[idx + 1] = originWorldY + (fontVertices[idx + 1] - originWorldY) * scaleY;
+            }
+
+            float fontColor = fontVertices[idx + 2];
             Color.abgr8888ToColor(this.tempColor, fontColor);
             tempColor.mul(batch_r, batch_g, batch_b, batch_a);
-            fontVertices[idx] = (colorPackedRGBA(tempColor.r, tempColor.g, tempColor.b, tempColor.a));
+            fontVertices[idx + 2] = colorPackedRGBA(tempColor.r, tempColor.g, tempColor.b, tempColor.a);
         }
 
-        this.draw(fontCache.getFont().getRegion().getTexture(), fontVertices, 0, fontCache.getVertexCount(0));
+        this.draw(fontCache.getFont().getRegion().getTexture(), fontVertices, 0, vertexCount);
     }
 
     @Override
