@@ -1215,18 +1215,6 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
                     }
                 }
 
-                // Close opened ComboBoxes
-                if (uiEngineState.openComboBox != null && lastUIMouseHover != uiEngineState.openComboBox && !(lastUIMouseHover instanceof ComboBoxItem comboBoxItem && comboBoxItem.addedToComboBox == uiEngineState.openComboBox)) {
-                    uiCommonUtils.comboBox_close(uiEngineState.openComboBox);
-                }
-
-                // Close opened ContextMenus
-                if (uiEngineState.openContextMenu != null) {
-                    if (!(lastUIMouseHover instanceof ContextMenuItem contextMenuItem) || contextMenuItem.addedToContextMenu != uiEngineState.openContextMenu) {
-                        uiCommonUtils.contextMenu_close(uiEngineState.openContextMenu);
-                    }
-                }
-
                 // Execute Common Actions
                 for (int ib = 0; ib < uiEngineState.inputEvents.mouseDownButtons.size; ib++) {
                     int mouseDownButton = uiEngineState.inputEvents.mouseDownButtons.get(ib);
@@ -1235,6 +1223,19 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
 
                 uiCommonUtils.setMouseInteractedUIObjectFrame(lastUIMouseHover);
             }
+
+            // Close opened ComboBoxes
+            if (uiEngineState.openComboBox != null && lastUIMouseHover != uiEngineState.openComboBox && !(lastUIMouseHover instanceof ComboBoxItem comboBoxItem && comboBoxItem.addedToComboBox == uiEngineState.openComboBox)) {
+                uiCommonUtils.comboBox_close(uiEngineState.openComboBox);
+            }
+
+            // Close opened ContextMenus
+            if (uiEngineState.openContextMenu != null) {
+                if (!(lastUIMouseHover instanceof ContextMenuItem contextMenuItem) || contextMenuItem.addedToContextMenu != uiEngineState.openContextMenu) {
+                    uiCommonUtils.contextMenu_close(uiEngineState.openContextMenu);
+                }
+            }
+
         }
         // ------ MOUSE UP ------
         if (uiEngineState.inputEvents.mouseUp) {
