@@ -408,11 +408,13 @@ public class UICommonUtils {
     }
 
     public boolean contextMenu_openAtMousePosition(ContextMenu contextMenu) {
-        boolean success = contextMenu_open(contextMenu, uiEngineState.mouseUI.x, uiEngineState.mouseUI.y);
+        int x = uiEngineState.mouseUI.x;
+        int y = uiEngineState.mouseUI.y;
+        boolean success = contextMenu_open(contextMenu, x, y);
         if (success && (uiEngineState.currentControlMode == MOUSE_CONTROL_MODE.GAMEPAD))  {
             // emulated mode: move mouse onto the opened menu
-            uiEngineState.gamepadMousePosition.x += uiEngineState.theme.tsHalf;
-            uiEngineState.gamepadMousePosition.y -= uiEngineState.theme.tsHalf;
+            uiEngineState.gamepadMousePosition.x += contextMenu.x - x + uiEngineState.theme.tsHalf;
+            uiEngineState.gamepadMousePosition.y -= contextMenu.y - y + uiEngineState.theme.tsHalf;
         }
         return success;
     }
@@ -424,8 +426,6 @@ public class UICommonUtils {
             contextMenu_close(uiEngineState.openContextMenu);
         }
         // Open this one
-        contextMenu.x = x;
-        contextMenu.y = y;
         int textwidth = 0;
         for (int i = 0; i < contextMenu.items.size; i++) {
             ContextMenuItem contextMenuItem = contextMenu.items.get(i);
@@ -434,6 +434,10 @@ public class UICommonUtils {
             textwidth = Math.max(textwidth, w);
         }
         uiEngineState.displayedContextMenuWidth = MathUtils.ceil((textwidth + 3) / (float) uiEngineState.theme.ts);
+        int menuWidth = uiEngineState.theme.toPixels(uiEngineState.displayedContextMenuWidth);
+        int menuHeight = uiEngineState.theme.toPixels(contextMenu.items.size);
+        contextMenu.x = Math.clamp(x, 0, Math.max(uiEngineState.resolutionWidth - menuWidth, 0));
+        contextMenu.y = Math.clamp(y, Math.min(menuHeight, uiEngineState.resolutionHeight), uiEngineState.resolutionHeight);
         uiEngineState.openContextMenu = contextMenu;
         uiEngineState.openContextMenu.contextMenuAction.onDisplay();
         return true;
