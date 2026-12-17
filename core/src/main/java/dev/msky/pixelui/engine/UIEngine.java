@@ -9,7 +9,9 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.*;
-import com.badlogic.gdx.utils.*;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.IntArray;
 import com.badlogic.gdx.utils.Queue;
 import dev.msky.pixelui.engine.actions.common.CommonActions;
 import dev.msky.pixelui.engine.actions.common.UpdateAction;
@@ -197,8 +199,8 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         newUIEngineState.fboCursorVector = new Vector3(0, 0, 0);
         newUIEngineState.unProjectVector = new Vector2(0, 0);
         newUIEngineState.gamepadMousePosition = new Vector2(newUIEngineState.resolutionWidthHalf, newUIEngineState.resolutionHeightHalf);
-        newUIEngineState.gamepadMouseVelocity = new Vector2(0,0);
-        newUIEngineState.gamepadMouseDirection = new Vector2(0,0);
+        newUIEngineState.gamepadMouseVelocity = new Vector2(0, 0);
+        newUIEngineState.gamepadMouseDirection = new Vector2(0, 0);
         newUIEngineState.gamepadMouseLastMouseClick = 0;
         newUIEngineState.gamepadMouseIsButtonDown = new boolean[]{false, false, false, false, false};
         newUIEngineState.gamePadTranslatedButtonsDown = new boolean[15];
@@ -316,11 +318,11 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         if (nextControlMode != null && nextControlMode != uiEngineState.currentControlMode) {
             // Clean up current control mode
             if (uiEngineState.currentControlMode == MOUSE_CONTROL_MODE.GAMEPAD) {
-                    // Gamepad
-                    for (int i = 0; i < uiEngineState.gamePadTranslatedButtonsDown.length; i++)
-                        uiEngineState.gamePadTranslatedButtonsDown[i] = false;
-                    uiEngineState.gamePadTranslatedStickLeft.set(0f, 0f);
-                    uiEngineState.gamePadTranslatedStickRight.set(0f, 0f);
+                // Gamepad
+                for (int i = 0; i < uiEngineState.gamePadTranslatedButtonsDown.length; i++)
+                    uiEngineState.gamePadTranslatedButtonsDown[i] = false;
+                uiEngineState.gamePadTranslatedStickLeft.set(0f, 0f);
+                uiEngineState.gamePadTranslatedStickRight.set(0f, 0f);
                 // Simulated
                 for (int i = 0; i <= 4; i++) uiEngineState.gamepadMouseIsButtonDown[i] = false;
                 uiEngineState.gamepadMouseLastMouseClick = 0;
@@ -425,7 +427,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         }
 
         // Scroll Forward/Backwards
-        final int charsPerRow = Math.max(uiEngineState.config.mouseTextInput.charsPerRow,1);
+        final int charsPerRow = Math.max(uiEngineState.config.mouseTextInput.charsPerRow, 1);
         int index = mouseTextInput.selectedIndex;
         final int totalChars = mouseTextInput.upperCase ? mouseTextInput.charactersUC.length : mouseTextInput.charactersLC.length;
 
@@ -493,7 +495,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             changeCase = true;
             uiEngineState.mTextInputMouse3Pressed = true;
         }
-        if(!mouse3Pressed && uiEngineState.mTextInputMouse3Pressed) {
+        if (!mouse3Pressed && uiEngineState.mTextInputMouse3Pressed) {
             uiEngineState.mTextInputMouse3Pressed = false;
         }
 
@@ -744,7 +746,6 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             uiEngineState.gamepadMouseDirection.set(stickX, stickY);
 
 
-
             int xNew = MathUtils.floor(uiEngineState.gamepadMousePosition.x);
             int yNew = MathUtils.floor(uiEngineState.gamepadMousePosition.y);
 
@@ -819,7 +820,6 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         uiEngineState.inputEvents.mouseScrolledAmount = buttonScrolledUp ? -1 : buttonScrolledDown ? 1 : 0;
 
     }
-
 
 
     private void mouseControl_updateLastUIMouseHover() {
@@ -1776,8 +1776,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
                 case SCROLL -> {
                     long timeDiff = System.currentTimeMillis() - notification.timer;
                     if (timeDiff >= 500) {
-                        notification.timer = System.currentTimeMillis();
-                        notification.scroll += 1;
+                        notification.scroll = MathUtils.floor((timeDiff-500)/20f);
                         if (notification.scroll >= notification.scrollMax) {
                             notification.state = TOP_NOTIFICATION_STATE.DISPLAY;
                         }
@@ -1872,7 +1871,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
     }
 
     private boolean actions_executeUpdateAction(UpdateAction updateAction) {
-        long diff = System.currentTimeMillis()-updateAction.timer;
+        long diff = System.currentTimeMillis() - updateAction.timer;
         if (diff >= updateAction.intervalMS) {
             updateAction.onUpdate();
             updateAction.timer = System.currentTimeMillis();
@@ -2050,8 +2049,8 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
 
         // ===== Layout constants =====
         final int CHARS_PER_ROW = uiEngineState.config.mouseTextInput.charsPerRow; // how many characters before wrapping
-        final int ROW_HEIGHT = uiEngineState.theme.ts +uiEngineState.theme.tsHalf; // vertical spacing between rows
-        final int CHAR_SPACING_X = uiEngineState.theme.ts +uiEngineState.theme.tsHalf; // horizontal spacing between characters
+        final int ROW_HEIGHT = uiEngineState.theme.ts + uiEngineState.theme.tsHalf; // vertical spacing between rows
+        final int CHAR_SPACING_X = uiEngineState.theme.ts + uiEngineState.theme.tsHalf; // horizontal spacing between characters
 
         final int totalChars = chars.length;
 
@@ -2626,7 +2625,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             float alpha = 1f;
             if (tooltipNotification.state == TOOLTIP_NOTIFICATION_STATE.FADE) {
                 long diff = System.currentTimeMillis() - tooltipNotification.timer;
-                alpha = Math.clamp((1f - (diff / (float) api.config.notification.toolTipNotificationFadeoutTimeMS)),0f,1f);
+                alpha = Math.clamp((1f - (diff / (float) api.config.notification.toolTipNotificationFadeoutTimeMS)), 0f, 1f);
             }
 
             if (tooltipNotification.tooltip != null) {
@@ -2649,7 +2648,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             Notification notification = uiEngineState.notifications.get(i);
             final float notificationAlpha = notification.color.a;
             if (notification.state == TOP_NOTIFICATION_STATE.FOLD) {
-                final float fadeoutProgress = Math.clamp((System.currentTimeMillis() - notification.timer)/ (float) uiEngineState.config.notification.foldTimeMS, 0f, 1f);
+                final float fadeoutProgress = Math.clamp((System.currentTimeMillis() - notification.timer) / (float) uiEngineState.config.notification.foldTimeMS, 0f, 1f);
                 yOffsetSlideFade = yOffsetSlideFade + MathUtils.round(TS() * fadeoutProgress);
             }
             spriteRenderer.saveState();
@@ -3370,7 +3369,7 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
             uiEngineState.fadeOutTooltip = null;
         }
         // Tooltip cleanup
-        for(int i=0;i<toolTips.size;i++)
+        for (int i = 0; i < toolTips.size; i++)
             toolTips.get(i).toolTipAction.onHide();
         toolTips.clear();
 
@@ -3388,23 +3387,23 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         }
 
         // Modal Windows cleanup
-        for(int i=uiEngineState.modalWindowQueue.size-1;i>=0;i--) {
+        for (int i = uiEngineState.modalWindowQueue.size - 1; i >= 0; i--) {
             final Window window = uiEngineState.modalWindowQueue.get(i);
-            for(int i2=window.components.size-1;i2>=0;i2--)
-                uiCommonUtils.component_removeFromWindow(window.components.get(i2),window, uiEngineState);
+            for (int i2 = window.components.size - 1; i2 >= 0; i2--)
+                uiCommonUtils.component_removeFromWindow(window.components.get(i2), window, uiEngineState);
             uiCommonUtils.window_removeFromScreen(window);
         }
         uiEngineState.modalWindowQueue.clear();
 
         // Windows cleanup
-        for(int i=uiEngineState.windows.size-1;i>=0;i--) {
+        for (int i = uiEngineState.windows.size - 1; i >= 0; i--) {
             final Window window = uiEngineState.windows.get(i);
             uiCommonUtils.window_removeFromScreen(window);
         }
         uiEngineState.windows.clear();
 
         // Screen components cleanup
-        for(int i=uiEngineState.screenComponents.size-1;i>=0;i--)
+        for (int i = uiEngineState.screenComponents.size - 1; i >= 0; i--)
             uiCommonUtils.component_removeFromScreen(uiEngineState.screenComponents.get(i), uiEngineState);
 
         // Misc
@@ -3415,8 +3414,6 @@ public final class UIEngine<T extends UIEngineAdapter> implements Disposable {
         uiEngineState.forceTooltipUpdateComponents.clear();
         System.gc();
     }
-
-
 
 
     public int getResolutionWidth() {

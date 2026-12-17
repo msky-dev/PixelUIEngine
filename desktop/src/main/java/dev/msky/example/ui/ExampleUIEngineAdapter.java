@@ -72,6 +72,8 @@ public class ExampleUIEngineAdapter implements UIEngineAdapter {
         this.primitiveRenderer = new PrimitiveRenderer();
 
 
+        api.addNotification(api.notification.create("arerejogreogreoigjreoigjreoigjreogjreoigjreojgerogjearerejogreogreoigjreoigjreoigjreogjreoigjreojgerogjearerejogreogreoigjreoigjreoigjreogjreoigjreojgerogje"));
+
 
         api.config.window.defaultEnforceScreenBounds = false;
         // Example Wnd Button
