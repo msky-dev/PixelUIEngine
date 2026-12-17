@@ -1,10 +1,9 @@
 package dev.msky.pixelui.utils.settings.validator;
 
 import com.badlogic.gdx.utils.ObjectSet;
-import dev.msky.pixelui.utils.settings.SettingsManager;
 import dev.msky.pixelui.utils.settings.ValueValidator;
 
-public class StringValueValidator implements ValueValidator {
+public class StringValueValidator implements ValueValidator<String> {
 
     private final ObjectSet<String> allowedValuesSet;
 
@@ -19,7 +18,7 @@ public class StringValueValidator implements ValueValidator {
     }
 
     public StringValueValidator(int lengthMin, int lengthMax) {
-        this(null, Integer.MIN_VALUE, Integer.MAX_VALUE);
+        this(null, lengthMin, lengthMax);
     }
 
     public StringValueValidator(String[] allowedValues, int lengthMin, int lengthMax) {
@@ -35,8 +34,19 @@ public class StringValueValidator implements ValueValidator {
 
     @Override
     public boolean isValueValid(String value) {
-        if (!SettingsManager.isValidString(value)) return false;
+        if (value == null) return false;
         if (!this.allowedValuesSet.isEmpty() && !this.allowedValuesSet.contains(value)) return false;
         return value.length() >= lengthMin && value.length() <= lengthMax;
+    }
+
+    @Override
+    public String fromString(String value) {
+        if (value == null) throw new IllegalArgumentException("String value cannot be null");
+        return value;
+    }
+
+    @Override
+    public String asString(String value) {
+        return value;
     }
 }

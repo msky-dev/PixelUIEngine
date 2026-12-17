@@ -1,15 +1,14 @@
 package dev.msky.pixelui.utils.settings.validator;
 
 
-import dev.msky.pixelui.utils.settings.SettingsManager;
 import dev.msky.pixelui.utils.settings.ValueValidator;
 
-public class DecimalValueValidator implements ValueValidator {
+public class DecimalValueValidator implements ValueValidator<Float> {
 
     public final float rangeFrom, rangeTo;
 
     public DecimalValueValidator() {
-        this(Float.MIN_VALUE, Float.MAX_VALUE);
+        this(-Float.MAX_VALUE, Float.MAX_VALUE);
     }
 
     public DecimalValueValidator(float rangeFrom, float rangeTo) {
@@ -19,12 +18,22 @@ public class DecimalValueValidator implements ValueValidator {
 
     @Override
     public boolean isValueValid(String value) {
-        if (!SettingsManager.isValidDecimal(value)) return false;
         try {
-            float v = Float.parseFloat(value);
+            float v = fromString(value);
             return v >= rangeFrom && v <= rangeTo;
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    @Override
+    public Float fromString(String value) {
+        if (value == null) throw new IllegalArgumentException("Decimal value cannot be null");
+        return Float.valueOf(value);
+    }
+
+    @Override
+    public String asString(Float value) {
+        return value == null ? null : value.toString();
     }
 }

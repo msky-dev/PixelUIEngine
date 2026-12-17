@@ -5,19 +5,15 @@ import dev.msky.pixelui.utils.Tools;
 import dev.msky.pixelui.utils.settings.persistor.PropertiesFilePersistor;
 import dev.msky.pixelui.utils.settings.validator.StringValueValidator;
 
-import java.util.ArrayList;
 import java.util.Properties;
 
 public class SettingsManager {
-    private final Properties properties;
-
-    private final String settingsFile;
-
-    private final ObjectMap<String, SettingsEntry> entries;
-
-    private final SettingsPersistor settingsPersistor;
-
     public static final String STRING_LIST_DELIMITER = ";";
+
+    private final Properties properties;
+    private final String settingsFile;
+    private final ObjectMap<String, SettingsEntry<?>> entries;
+    private final SettingsPersistor settingsPersistor;
 
     public SettingsManager(String path) {
         this(path, new PropertiesFilePersistor());
@@ -40,33 +36,30 @@ public class SettingsManager {
 
     public Properties exportSettings() {
         Properties result = new Properties();
-        String[] properties = this.properties.keySet().toArray(new String[0]);
-        for (int i = 0; i < properties.length; i++) {
-            String property = properties[i];
-            result.setProperty(property, this.properties.getProperty(property));
+        String[] propertyNames = properties.keySet().toArray(new String[0]);
+        for (String propertyName : propertyNames) {
+            result.setProperty(propertyName, properties.getProperty(propertyName));
         }
         return result;
     }
 
     public void importSettings(Properties importFrom) {
-        this.properties.clear();
-        importFrom.forEach((key, value) -> this.properties.setProperty((String) key, (String) value));
+        properties.clear();
+        importFrom.forEach((key, value) -> properties.setProperty((String) key, (String) value));
         validateAllProperties();
-        return;
     }
 
     public void addSetting(String name, String defaultValue) {
         addSetting(name, defaultValue, new StringValueValidator());
     }
 
-    public void addSetting(String name, String defaultValue, ValueValidator valueValidator) {
+    public <T> void addSetting(String name, T defaultValue, ValueValidator<T> valueValidator) {
         if (entries.get(name) == null) {
-            SettingsEntry settingsEntry = new SettingsEntry(name, defaultValue, valueValidator);
+            SettingsEntry<T> settingsEntry = new SettingsEntry<>(name, defaultValue, valueValidator);
             entries.put(settingsEntry.name(), settingsEntry);
             if (properties.getProperty(settingsEntry.name()) == null) {
-                properties.setProperty(settingsEntry.name(), settingsEntry.defaultValue());
+                properties.setProperty(settingsEntry.name(), valueValidator.asString(defaultValue));
             } else {
-                // already loaded
                 validateProperty(settingsEntry.name());
             }
             settingsPersistor.saveSettings(settingsFile, properties);
@@ -74,7 +67,7 @@ public class SettingsManager {
     }
 
     public void removeSettings(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
+        SettingsEntry<?> settingsEntry = entries.get(name);
         if (settingsEntry != null) {
             properties.remove(settingsEntry.name());
             entries.remove(settingsEntry.name());
@@ -83,209 +76,67 @@ public class SettingsManager {
     }
 
     public void setToDefault(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) {
-            set(settingsEntry.name(), settingsEntry.defaultValue());
-        }
+        SettingsEntry<?> settingsEntry = entries.get(name);
+        if (settingsEntry != null) setDefault(settingsEntry);
+    }
+
+    private <T> void setDefault(SettingsEntry<T> settingsEntry) {
+        set(settingsEntry.name(), settingsEntry.defaultValue());
     }
 
     public void setAllToDefault() {
-        ObjectMap.Keys<String> keys = this.entries.keys();
-        while (keys.hasNext())
-            setToDefault(keys.next());
+        ObjectMap.Keys<String> keys = entries.keys();
+        while (keys.hasNext()) setToDefault(keys.next());
     }
 
     private void validateAllProperties() {
-        ObjectMap.Keys<String> keys = this.entries.keys();
-        while (keys.hasNext())
-            validateProperty(keys.next());
-
+        ObjectMap.Keys<String> keys = entries.keys();
+        while (keys.hasNext()) validateProperty(keys.next());
     }
 
     private void validateProperty(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) {
-            if (!settingsEntry.valueValidator().isValueValid(properties.getProperty(name))) {
-                this.properties.setProperty(name, settingsEntry.defaultValue());
-            }
+        SettingsEntry<?> settingsEntry = entries.get(name);
+        if (settingsEntry != null) validateProperty(settingsEntry);
+    }
+
+    private <T> void validateProperty(SettingsEntry<T> settingsEntry) {
+        String value = properties.getProperty(settingsEntry.name());
+        if (!settingsEntry.valueValidator().isValueValid(value)) {
+            properties.setProperty(settingsEntry.name(),
+                    settingsEntry.valueValidator().asString(settingsEntry.defaultValue()));
         }
     }
 
-    /* ##### Value Setters ##### */
-
-    public void setDecimal(String name, float decimalValue) {
-        set(name, String.valueOf(decimalValue));
-    }
-
-    public float getDecimal(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        float value = 0;
-        if (settingsEntry != null) {
-            try {
-                value = Float.parseFloat(this.properties.getProperty(settingsEntry.name()));
-            } catch (Exception e) {
-            }
-        }
-        return value;
-    }
-
-    public static boolean isValidDecimal(String value) {
-        if (value == null) return false;
-        try {
-            Float.parseFloat(value);
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        return true;
-    }
-
-
-    public void setNumber(String name, int numberValue) {
-        set(name, String.valueOf(numberValue));
-    }
-
-    public int getNumber(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        int value = 0;
-        if (settingsEntry != null) {
-            try {
-                value = Integer.parseInt(this.properties.getProperty(settingsEntry.name()));
-            } catch (Exception e) {
-            }
-        }
-        return value;
-    }
-
-
-    public static boolean isValidNumber(String value) {
-        if (value == null) return false;
-        try {
-            Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        return true;
-    }
-
-    public void setBoolean(String name, boolean boolValue) {
-        set(name, boolValue ? "true" : "false");
-    }
-
-    public boolean getBoolean(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        int value = 0;
-        if (settingsEntry != null) {
-            return this.properties.getProperty(settingsEntry.name()).equals("true");
-        }
-        return false;
-    }
-
-    public static boolean isValidBoolean(String value) {
-        if (value == null) return false;
-        return "true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value);
-    }
-
-
-    public void setString(String name, String value) {
-        set(name, value);
-    }
-
-    public String getString(String name) {
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) return this.properties.getProperty(settingsEntry.name());
-        return null;
-    }
-
-    public void setStringList(String name, String[] values) {
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) {
-            StringBuilder encoded = new StringBuilder();
-            for (int i = 0; i < values.length; i++) {
-                if (i > 0) encoded.append(STRING_LIST_DELIMITER);
-                String value = String.valueOf(values[i]);
-                for (int j = 0; j < value.length(); j++) {
-                    char character = value.charAt(j);
-                    if (character == '\\' || character == ';') encoded.append('\\');
-                    encoded.append(character);
-                }
-            }
-            setString(name, encoded.toString());
-        }
-    }
-
-    public String[] getStringList(String name) {
-        String value = getString(name);
-        if (value == null) return null;
-        ArrayList<String> result = new ArrayList<>();
-        StringBuilder item = new StringBuilder();
-        boolean escaped = false;
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-            if (escaped) {
-                if (character == '\\' || character == ';') {
-                    item.append(character);
-                } else {
-                    item.append('\\').append(character);
-                }
-                escaped = false;
-            } else if (character == '\\') {
-                escaped = true;
-            } else if (character == ';') {
-                result.add(item.toString());
-                item.setLength(0);
-            } else {
-                item.append(character);
-            }
-        }
-        if (escaped) item.append('\\');
-        result.add(item.toString());
-        return result.toArray(String[]::new);
-    }
-
-    public static boolean isValidString(String value) {
-        return value != null;
-    }
-
-    public <T extends Enum<T>> void setEnum(String name, Enum<T> enumValue) {
-        set(name, enumValue.name());
-    }
-
-    public <T extends Enum<T>> T getEnum(String name, Class<T> enumClass) {
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) {
-            try {
-                return Enum.valueOf(enumClass, this.properties.getProperty(settingsEntry.name()));
-            } catch (IllegalArgumentException e) {
-                return null;
-            }
-        }
-        return null;
-    }
-
-    public static boolean isValidEnum(String value, Class enumClass) {
-        try {
-            Enum.valueOf(enumClass, value);
-            return true;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-    }
-
-
-    private void set(String name, String value) {
+    public <T> void set(String name, T value) {
         if (value == null) return;
-        SettingsEntry settingsEntry = entries.get(name);
-        if (settingsEntry != null) {
-            String oldValue = this.properties.getProperty(settingsEntry.name());
-            properties.setProperty(settingsEntry.name(), value);
-            validateProperty(settingsEntry.name());
-            if (oldValue != null && !oldValue.equals(value)) {
-                settingsPersistor.saveSettings(settingsFile, properties);
-            }
+        SettingsEntry<?> settingsEntry = entries.get(name);
+        if (settingsEntry != null) setValue(typedEntry(settingsEntry), value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> SettingsEntry<T> typedEntry(SettingsEntry<?> settingsEntry) {
+        return (SettingsEntry<T>) settingsEntry;
+    }
+
+    private <T> void setValue(SettingsEntry<T> settingsEntry, T value) {
+        String oldValue = properties.getProperty(settingsEntry.name());
+        String encodedValue = settingsEntry.valueValidator().asString(value);
+        if (encodedValue == null) return;
+        properties.setProperty(settingsEntry.name(), encodedValue);
+        validateProperty(settingsEntry);
+        if (!properties.getProperty(settingsEntry.name()).equals(oldValue)) {
+            settingsPersistor.saveSettings(settingsFile, properties);
         }
     }
 
-    public record SettingsEntry(String name, String defaultValue, ValueValidator valueValidator) {
+    @SuppressWarnings("unchecked")
+    public <T> T get(String name) {
+        SettingsEntry<?> settingsEntry = entries.get(name);
+        if (settingsEntry == null) return null;
+        return (T) settingsEntry.valueValidator().fromString(properties.getProperty(settingsEntry.name()));
+    }
+
+    public record SettingsEntry<T>(String name, T defaultValue, ValueValidator<T> valueValidator) {
         @Override
         public String toString() {
             return "SettingsEntry[" +
@@ -294,5 +145,4 @@ public class SettingsManager {
                     "validateFunction=" + valueValidator + ']';
         }
     }
-
 }
